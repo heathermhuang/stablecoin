@@ -10,6 +10,23 @@ command = "node build.js"
 pattern = "stablecoin.io/*"
 zone_name = "stablecoin.io"
 
+# usdt.io and usdc.io only redirect to stablecoin.io (SECONDARY_HOSTS in worker.js).
+[[routes]]
+pattern = "usdt.io/*"
+zone_name = "usdt.io"
+
+[[routes]]
+pattern = "www.usdt.io/*"
+zone_name = "usdt.io"
+
+[[routes]]
+pattern = "usdc.io/*"
+zone_name = "usdc.io"
+
+[[routes]]
+pattern = "www.usdc.io/*"
+zone_name = "usdc.io"
+
 # Payment orders (schema in migrations/). Apply with:
 #   wrangler d1 migrations apply stablecoin-payments --remote
 [[d1_databases]]
