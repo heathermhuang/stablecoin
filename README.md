@@ -23,14 +23,24 @@ Also embedded as the third tab on [shitcoin.io](https://shitcoin.io).
 
 ## Architecture
 
-Single-file Cloudflare Worker. No database, no backend framework.
+Single-file Cloudflare Worker, plus a D1 database for payment orders. No backend framework.
 
 ```
 index.html          — all UI, data, and logic (~1200 lines)
 worker.js           — Cloudflare Worker: routing, proxy, legal pages, SEO
+payments.js         — orders through the epusdt gateway, and its signed callback
+migrations/         — D1 schema for payment orders
 build.js            — inlines index.html into worker.js → worker.dist.js
 wrangler.toml       — Cloudflare deploy config
 ```
+
+**Payments** — orders go through a self-hosted [epusdt fork](https://github.com/heathermhuang/epusdt/tree/stablecoin-io) on Render.
+The payer sends tokens straight to the merchant's wallet, and the gateway watches the chain.
+`POST /hooks/epusdt` verifies the gateway's HMAC callback and marks the order paid.
+`POST /api/test-order` (bearer `ADMIN_TOKEN`) creates a test order. Worker secrets:
+`EPUSDT_URL`, `EPUSDT_PID`, `EPUSDT_SECRET`, `ADMIN_TOKEN`. Until they are set, both routes return 503.
+
+usdt.io and usdc.io redirect every path to stablecoin.io.
 
 **Proxy layer** — the worker proxies two APIs through allowlisted endpoints:
 
