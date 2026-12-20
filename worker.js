@@ -5,6 +5,10 @@
  */
 
 import { connect } from "cloudflare:sockets";
+import { handlePayments } from "./payments.js";
+
+// usdt.io and usdc.io are secondary front doors to stablecoin.io.
+const SECONDARY_HOSTS = new Set(['usdt.io', 'www.usdt.io', 'usdc.io', 'www.usdc.io']);
 
 const LLAMA_BASE = 'https://stablecoins.llama.fi';
 const COINGECKO_BASE = 'https://api.coingecko.com/api/v3';
@@ -189,6 +193,11 @@ export default {
     const path = url.pathname;
     const proxy = parseProxy(env.PROXY_URL);
 
+    // Until pay links ship, every path lands on the home page, as the registrar's forwarding did.
+    if (SECONDARY_HOSTS.has(url.hostname)) {
+      return Response.redirect('https://stablecoin.io/', 302);
+    }
+
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET' } });
     }
@@ -257,6 +266,9 @@ export default {
       const upstream = COINGECKO_BASE + path.slice(3) + url.search;
       return cachedProxy(request, upstream, getTTL(path), env.CG_DEMO_KEY, proxy);
     }
+
+    const payment = await handlePayments(request, env, path);
+    if (payment) return payment;
 
     return new Response('Not Found', { status: 404 });
   }
